@@ -9,8 +9,9 @@ const TTL_OPTIONS: { label: string; value: ShareTTL }[] = [
   { label: 'Never', value: null },
 ];
 
-function buildShareUrl(token: string): string {
-  return `${window.location.origin}/share/${token}`;
+function buildShareUrl(token: string, origin?: string | null): string {
+  const base = origin?.trim().replace(/\/+$/, '') || window.location.origin;
+  return `${base}/share/${token}`;
 }
 
 function isExpired(s: Share): boolean {
@@ -27,6 +28,7 @@ export function ShareDialog({
   onClose: () => void;
 }) {
   const [shares, setShares] = useState<Share[] | null>(null);
+  const [shareOrigin, setShareOrigin] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [label, setLabel] = useState('');
   const [ttl, setTtl] = useState<ShareTTL>('7d');
@@ -45,6 +47,10 @@ export function ShareDialog({
 
   useEffect(() => {
     void reload();
+    void api
+      .shareConfig()
+      .then((c) => setShareOrigin(c.shareOrigin))
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
 
@@ -78,7 +84,7 @@ export function ShareDialog({
   }
 
   async function onCopy(token: string) {
-    const url = buildShareUrl(token);
+    const url = buildShareUrl(token, shareOrigin);
     try {
       await navigator.clipboard.writeText(url);
       setCopiedToken(token);
@@ -174,7 +180,7 @@ export function ShareDialog({
                             )}
                           </div>
                           <div className="text-gray-500 dark:text-gray-400 font-mono truncate">
-                            {buildShareUrl(s.token)}
+                            {buildShareUrl(s.token, shareOrigin)}
                           </div>
                           <div className="text-gray-400 dark:text-gray-500 mt-0.5">
                             Created {formatDateTime(s.createdAt)}

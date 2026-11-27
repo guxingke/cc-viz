@@ -248,6 +248,10 @@ export async function handleApi(req: Request): Promise<Response> {
     if (!isAuthorized(req)) return unauthorizedJson();
 
     // Owner-token share management endpoints.
+    if (p === '/api/_share/config') {
+      const origin = process.env.CC_VIZ_SHARE_ORIGIN?.trim().replace(/\/+$/, '') || null;
+      return json({ shareOrigin: origin });
+    }
     if (p === '/api/_share') {
       if (req.method === 'GET') return await handleShareList(url);
       if (req.method === 'POST') return await handleShareCreate(req);

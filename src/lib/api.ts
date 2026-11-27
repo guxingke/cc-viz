@@ -66,6 +66,8 @@ export const api = {
     });
     return r.ok;
   },
+  shareConfig: () =>
+    get<{ shareOrigin: string | null }>('/api/_share/config'),
   shareList: (sessionId: string) =>
     get<Share[]>(`/api/_share?sessionId=${encodeURIComponent(sessionId)}`),
   shareCreate: (input: ShareCreateInput) =>

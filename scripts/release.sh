@@ -29,11 +29,17 @@ echo "→ building CSS"
 (cd "$TARGET" && NO_CSS_WATCH=1 \
   ./node_modules/.bin/tailwindcss -i src/styles.css -o src/styles.built.css)
 
-if command -v svcctl >/dev/null 2>&1; then
+if command -v nomad >/dev/null 2>&1 && [[ -n "${NOMAD_ADDR:-}" ]]; then
+  ALLOC_ID="$(nomad job allocs -t '{{range .}}{{if eq .ClientStatus "running"}}{{.ID}}{{end}}{{end}}' "$SERVICE_NAME" 2>/dev/null || true)"
+  if [[ -n "$ALLOC_ID" ]]; then
+    echo "→ restarting Nomad allocation $ALLOC_ID"
+    nomad alloc restart "$ALLOC_ID"
+  fi
+elif command -v svcctl >/dev/null 2>&1; then
   echo "→ restarting service via svcctl"
   svcctl restart "$SERVICE_NAME" || echo "  (service not loaded yet; run 'svcctl sync' first)"
 else
-  echo "  svcctl not on PATH — skipping restart"
+  echo "  neither nomad nor svcctl available — skipping restart"
 fi
 
 echo "✓ release complete"
